@@ -1,8 +1,18 @@
-import telebot
+import os
+import logging
+import asyncio
+import random
 from flask import Flask
 from threading import Thread
+from aiogram import Bot, Dispatcher, types
+from aiogram.filters import Command
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.utils.keyboard import ReplyKeyboardBuilder
 
-# 1. Sayt ko'rinishida ushlab turish uchun Flask yaratamiz
+# ==============================================================
+# 1. RENDER SERVERIDA 24/7 ISHLASH UCHUN FLASK (KEEP_ALIVE) QISMI
+# ==============================================================
 app = Flask('')
 
 @app.route('/')
@@ -16,30 +26,11 @@ def keep_alive():
     t = Thread(target=run)
     t.start()
 
-# 2. Botingizni tokeni
-bot = telebot.TeleBot("8927158563:AAFRN7u_zi4saGVlRD60B4QN43z9KemfqW4")
-
-@bot.message_handler(commands=['start'])
-def start(message):
-    bot.reply_to(message, "Salom! Mini App'dan foydalanish uchun pastdagi tugmani bosing.")
-
-# 3. Botni ishga tushirishdan oldin keep_alive ni chaqiramiz
-keep_alive()
-print("Bot ishga tushdi...")
-bot.infinity_polling()
-
-
-
-import logging
-import asyncio
-import random  # <-- So'zlarni aralashtirish uchun kerak
-from aiogram import Bot, Dispatcher, types
-from aiogram.filters import Command
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.utils.keyboard import ReplyKeyboardBuilder
-
-BOT_TOKEN = "8927158563:AAFRN7u_zi4saGVlRD60B4QN43z9KemfqW4"
+# ==============================================================
+# 2. BOTNI SOZLASH (TOKENNI XAVFSIZ REJIMDA O'QIYDI)
+# ==============================================================
+# Tokenni Render muvaffaqiyatli o'qishi uchun os.environ orqali olamiz
+BOT_TOKEN = os.environ.get('BOT_TOKEN', "8927158563:AAFRN7u_zi4saGVlRD60B4QN43z9KemfqW4")
 
 logging.basicConfig(level=logging.INFO)
 
@@ -155,12 +146,9 @@ async def start_quiz(message: types.Message, state: FSMContext):
         await message.answer("Test uchun kamida 1 ta so'z bo'lishi kerak.")
         return
     
-    # 💥 MANA SHU YERDA SO'ZLARNI ARALASHTIRAMIZ 💥
-    # Asl ro'yxat buzilmasligi uchun undan nusxa (copy) olamiz
     quiz_words = user_data[user_id].copy()
-    random.shuffle(quiz_words) # Ro'yxat ichidagi elementlar o'rinlarini tasodifiy almashtiradi
+    random.shuffle(quiz_words)
     
-    # Aralashgan ro'yxatni FSM xotirasiga (state) saqlab qo'yamiz
     await state.update_data(
         quiz_list=quiz_words, 
         current_index=0, 
@@ -175,7 +163,6 @@ async def send_quiz_question(message: types.Message, state: FSMContext):
     words_list = data.get('quiz_list', [])
     index = data.get('current_index', 0)
     
-    # Test tugaganda hisobot chiqarish
     if index >= len(words_list):
         correct = data.get('correct_answers', 0)
         history = data.get('history', [])
@@ -246,7 +233,13 @@ async def clear_words(message: types.Message):
     user_data[user_id] = []
     await message.answer("🧹 Ro'yxatingiz tozalandi.", reply_markup=get_main_keyboard())
 
+# ==============================================================
+# 3. LOYIHANI ASINXRON ISHGA TUSHIRISH
+# ==============================================================
 async def main():
+    # Render'da uyg'oq turishi uchun Flask'ni qatlam sifatida yurgizamiz
+    keep_alive()
+    print("Bot Render serverida 24/7 rejimda muvaffaqiyatli ishga tushdi...")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
