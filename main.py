@@ -17,7 +17,7 @@ def keep_alive():
     t.start()
 
 # 2. Botingizni tokeni
-bot = telebot.TeleBot("SIZNING_BOT_TOKENINGIZ")
+bot = telebot.TeleBot("8927158563:AAFRN7u_zi4saGVlRD60B4QN43z9KemfqW4")
 
 @bot.message_handler(commands=['start'])
 def start(message):
